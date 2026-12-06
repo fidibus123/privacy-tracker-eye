@@ -8,6 +8,7 @@ import type {
   IntensityResult,
   TabSignals,
 } from "./types";
+import type { Receipt } from "../content/receipt/types";
 
 /** content script -> background: the eye has mounted, send me current state. */
 export interface HelloMessage {
@@ -70,8 +71,28 @@ export interface ExportLogResultMessage {
   json: string;
 }
 
+/** content script -> background: the participant accepted a cookie banner. */
+export interface ConsentGivenMessage {
+  type: "consent-given";
+  /** Text of the button that was clicked. */
+  button: string;
+}
+
+/** content script -> background: send me this tab's data receipt. */
+export interface GetReceiptMessage {
+  type: "get-receipt";
+}
+
+export interface ReceiptMessage {
+  type: "receipt";
+  receipt: Receipt | null;
+}
+
 export type Message =
   | HelloMessage
+  | ConsentGivenMessage
+  | GetReceiptMessage
+  | ReceiptMessage
   | IntensityUpdateMessage
   | FingerprintReportMessage
   | DisclosureReportMessage

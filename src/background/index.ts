@@ -12,11 +12,13 @@ import {
   type DisclosureEvent,
   type IntensityResult,
 } from "../shared/types";
+import { ReceiptLedger } from "../content/receipt/ledger";
 import { installRequestObserver } from "./request-observer";
 import { TabStateStore } from "./tab-state";
 import { registrableDomain } from "./tracker-engine";
 
 const store = new TabStateStore();
+const receipts = new ReceiptLedger();
 let config: Config = { ...DEFAULT_CONFIG };
 
 // ---------------------------------------------------------------------------
@@ -115,8 +117,9 @@ setInterval(async () => {
 // Observer wiring
 // ---------------------------------------------------------------------------
 installRequestObserver(store, {
-  onNavigate: (tabId) => {
+  onNavigate: (tabId, pageDomain) => {
     knownTabs.add(tabId);
+    receipts.onNavigate(tabId, pageDomain);
     void pushToTab(tabId); // immediate reset to idle on new page
   },
   onSignals: (tabId) => {
@@ -130,6 +133,7 @@ installRequestObserver(store, {
 // ---------------------------------------------------------------------------
 browser.tabs.onRemoved.addListener((tabId) => {
   store.remove(tabId);
+  receipts.remove(tabId);
   knownTabs.delete(tabId);
   dirtyTabs.delete(tabId);
 });
@@ -181,6 +185,9 @@ function handleMessage(
       const tabId = sender.tab?.id;
       if (tabId !== undefined) {
         const signals = store.recordDisclosure(tabId, message.kind, message.label, message.chars);
+        if (signals) {
+          receipts.recordDisclosure(tabId, signals, message.kind, message.label, message.chars);
+        }
         disclosureLog.push({
           t: Date.now(),
           pageDomain: signals?.pageDomain ?? "",
@@ -195,6 +202,17 @@ function handleMessage(
         dirtyTabs.add(tabId);
       }
       return false;
+    }
+    case "consent-given": {
+      const tabId = sender.tab?.id;
+      const signals = tabId !== undefined ? store.get(tabId) : undefined;
+      if (tabId !== undefined && signals) receipts.recordConsent(tabId, signals, message.button);
+      return false;
+    }
+    case "get-receipt": {
+      const tabId = sender.tab?.id;
+      const receipt = tabId !== undefined ? receipts.snapshot(tabId, store.get(tabId)) : null;
+      return Promise.resolve({ type: "receipt", receipt } as Message);
     }
     case "get-snapshot": {
       return (async () => {

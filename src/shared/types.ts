@@ -173,6 +173,18 @@ export interface Config {
    */
   miners: boolean;
   /**
+   * Fingerprints on glass: every fingerprinting technique the page uses leaves
+   * a greasy fingerprint on the screen, every third-party site that sets a
+   * cookie leaves a crumb. Shows *how* a page tracks, not only how much.
+   */
+  fingerprints: boolean;
+  /**
+   * Data receipt: a till receipt that prints, line by line, which kinds of data
+   * were entered on this site and which tracker organisations were present —
+   * plus a before/after diff when a cookie banner is accepted.
+   */
+  receipt: boolean;
+  /**
    * Research override. When non-null, the eye ignores measured intensity and
    * uses this fixed value in [0, 1] — used to script experimental conditions.
    */
@@ -188,6 +200,8 @@ export const DEFAULT_CONFIG: Config = {
   skin: "neutral",
   inspection: true,
   miners: true,
+  fingerprints: true,
+  receipt: true,
   intensityOverride: null,
   logging: false,
 };

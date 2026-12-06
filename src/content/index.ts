@@ -9,6 +9,9 @@
 //   4. Watch the form fields the participant fills in, send the eye over to
 //      read along, and report the *kind* of each disclosure to the background.
 //   5. Send in the data miners, who carry what is typed out of the window.
+//   6. Leave fingerprints and cookie crumbs on the glass (how the page tracks).
+//   7. Print the data receipt (what was entered, who was present, what changed
+//      when a cookie banner was accepted).
 
 import { SCORING } from "../shared/scoring-config";
 import {
@@ -19,12 +22,18 @@ import {
 import { EyeOverlay } from "./eye/overlay";
 import { FieldWatcher } from "./field-watcher";
 import { MinerCrew } from "./miners/miners";
+import { FingerprintGlass } from "./fingerprints/glass";
+import { DataReceipt } from "./receipt/receipt";
 
 const overlay = new EyeOverlay();
 const miners = new MinerCrew();
+const glass = new FingerprintGlass();
+const receipt = new DataReceipt();
 // The eye's flight and the miners are separate study conditions on one watcher.
 let flightOn = true;
 let minersOn = false;
+// The watcher may also run for the receipt alone; the eye and miners then stay home.
+let eyeOn = true;
 
 // --- 1. Inject the page-world fingerprint probe -----------------------------
 // The Chrome build declares the probe in its manifest as a MAIN-world content
@@ -48,6 +57,7 @@ window.addEventListener("message", (event) => {
   if (event.source !== window) return;
   const data = event.data as ProbeWindowMessage | undefined;
   if (!data || data.tag !== PROBE_MESSAGE_TAG) return;
+  glass.noteEvidence(data.evidence);
   void browser.runtime
     .sendMessage({ type: "fingerprint-report", evidence: data.evidence } satisfies Message)
     .catch(() => {});
@@ -56,14 +66,15 @@ window.addEventListener("message", (event) => {
 // --- 4. Close inspection of form fields -------------------------------------
 const watcher = new FieldWatcher({
   onInspect: (target) => {
-    overlay.inspect(flightOn ? target : null);
-    miners.inspect(minersOn ? target : null);
+    overlay.inspect(flightOn && eyeOn ? target : null);
+    miners.inspect(minersOn && eyeOn ? target : null);
   },
   onDisclosure: (kind, label, chars, sensitivity) => {
     // Kind, label and length only — the typed value stays in this page.
     void browser.runtime
       .sendMessage({ type: "disclosure-report", kind, label, chars, sensitivity } satisfies Message)
       .catch(() => {});
+    receipt.afterDisclosure();
   },
 });
 watcher.install();
@@ -81,6 +92,7 @@ browser.runtime.onMessage.addListener((message: Message) => {
   // The eye only leans in on pages where something is actually watching; on a
   // quiet page it stays relaxed in its corner even while a form is filled in.
   const tracked = config.eyeEnabled && value >= SCORING.bands.low;
+  eyeOn = tracked;
   const wantFlight = config.inspection;
   const wantMiners = config.miners;
   if (wantFlight !== flightOn || wantMiners !== minersOn) {
@@ -98,7 +110,18 @@ browser.runtime.onMessage.addListener((message: Message) => {
   const forced = config.skin === "google" ? "Google" : config.skin === "amazon" ? "Amazon" : null;
   miners.setOrganizations(employers.length > 0 ? employers : forced ? [forced] : []);
 
-  watcher.setEnabled(tracked && (flightOn || minersOn));
+  // The receipt needs the field reports too, even with the eye switched off.
+  const watched = value >= SCORING.bands.low;
+  watcher.setEnabled((tracked && (flightOn || minersOn)) || (watched && config.receipt));
+
+  // Both features read the measured signals, never the mock intensity.
+  if (config.fingerprints) {
+    glass.update(message.result.components.fingerprinting, message.result.counts.cookieDomains);
+  } else {
+    glass.destroy();
+  }
+  receipt.setEnabled(config.receipt);
+  receipt.poke();
 });
 
 // Feed cursor movement to the eye (throttled to animation cadence by the eye).
