@@ -115,6 +115,18 @@ export interface FingerprintEvidence {
   enumeration: number; // navigator / screen / plugin enumeration bursts
 }
 
+/** One tracker organisation on the page, as the graffiti wall draws it. */
+export interface Tagger {
+  organization: string;
+  category: TrackerCategory;
+  /** Tracker requests this organisation made on the page. */
+  requests: number;
+  /** Whether one of its domains set a third-party cookie. */
+  cookies: boolean;
+  /** Whether it runs a session-replay service that can record the visit. */
+  records: boolean;
+}
+
 /** The continuous tracking-intensity result derived from {@link TabSignals}. */
 export interface IntensityResult {
   /** Continuous score in [0, 1] that drives the eye's behaviour. */
@@ -173,11 +185,11 @@ export interface Config {
    */
   miners: boolean;
   /**
-   * Fingerprints on glass: every fingerprinting technique the page uses leaves
-   * a greasy fingerprint on the screen, every third-party site that sets a
-   * cookie leaves a crumb. Shows *how* a page tracks, not only how much.
+   * Graffiti: every tracker organisation on the page sprays its name onto it,
+   * in its own colour. More requests make bigger and more tags, a cookie makes
+   * the paint drip. Shows *who* tracks a page, not only how much.
    */
-  fingerprints: boolean;
+  graffiti: boolean;
   /**
    * Data receipt: a till receipt that prints, line by line, which kinds of data
    * were entered on this site and which tracker organisations were present —
@@ -200,7 +212,7 @@ export const DEFAULT_CONFIG: Config = {
   skin: "neutral",
   inspection: true,
   miners: true,
-  fingerprints: true,
+  graffiti: true,
   receipt: true,
   intensityOverride: null,
   logging: false,

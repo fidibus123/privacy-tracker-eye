@@ -12,6 +12,7 @@ import {
   type DisclosureEvent,
   type IntensityResult,
 } from "../shared/types";
+import { taggersOf } from "../content/graffiti/taggers";
 import { ReceiptLedger } from "../content/receipt/ledger";
 import { installRequestObserver } from "./request-observer";
 import { TabStateStore } from "./tab-state";
@@ -41,16 +42,13 @@ async function saveConfig(patch: Partial<Config>): Promise<void> {
 // ---------------------------------------------------------------------------
 const dirtyTabs = new Set<number>();
 
-function intensityFor(tabId: number): IntensityResult | null {
-  const signals = store.get(tabId);
-  return signals ? computeIntensity(signals) : null;
-}
-
 async function pushToTab(tabId: number): Promise<void> {
-  const result = intensityFor(tabId);
-  if (!result) return;
+  const signals = store.get(tabId);
+  if (!signals) return;
+  const result = computeIntensity(signals);
+  const taggers = taggersOf(signals);
   try {
-    await browser.tabs.sendMessage(tabId, { type: "intensity-update", result, config });
+    await browser.tabs.sendMessage(tabId, { type: "intensity-update", result, config, taggers });
   } catch {
     // No content script on this tab (about:, view-source:, PDF, …) — ignore.
   }

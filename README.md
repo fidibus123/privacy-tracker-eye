@@ -42,46 +42,55 @@ read, stored or transmitted** — only measured.
 
 ---
 
-## Assignment 3: Fingerprints on glass & Data receipt
+## Assignment 3: Graffiti & Data receipt
 
 Two additional ideas, each in its own folder and with its own switch in the
 panel. The eye and the miners keep working, so all features can be compared on
-the same page.
+the same page. The two split the work clearly:
 
-### Fingerprints on glass — *how* a page tracks you
+| | Graffiti | Data receipt |
+|---|---|---|
+| About | the page: what it does to you | you: what you gave away and what your click changed |
+| Shows | *who* tracks you, *how much*, and *how* (cookies, fingerprinting, recording) | each field you entered, how many companies could read along, the consent before/after, tips |
+| When | all the time, without you doing anything | from your first field or "Accept" click on |
 
-The eye looks the same whether a page tracks with cookies or recognises the
-browser without them. This feature leaves the two methods on the screen as two
-kinds of dirt:
+### Graffiti — *who* tracks a page, and *how*
 
-* **Fingerprints.** The higher the page's fingerprinting score, the more greasy
-  fingertip prints appear on the glass (one print per 1/12 of the score). The
-  first print of each technique briefly explains in plain words what the page
-  just did, e.g. *"Asked which graphics card your computer has"*.
-* **Darkness.** The higher the page's overall tracking score, the darker the
-  prints: barely visible on a calm page, nearly black on a heavily tracked one.
-* **Cookie crumbs.** Every third-party site that set a cookie on the page leaves
-  a crumb along the bottom edge of the window.
-* **Wiping.** Moving the mouse over a print wipes it away — and the first time,
-  a note says that this does not help: the page has already recognised the
-  browser.
-* A short legend names the techniques seen and the number of cookie sites, then
-  fades out until something changes.
-* **Fingerprint button.** A button in the bottom-right corner opens a card to
-  read everything at leisure: what fingerprinting is, every technique the page
-  used with its explanation, the cookie sites, and both scores.
+One eye looks the same for one tracker company as for thirty. Here every
+tracker company on the page sprays its name onto it, uninvited, like a tag on a
+wall:
 
-### Data receipt — *what* you gave, *to whom*, and what accepting cookies changed
+* **Tags pop up and fade.** Each company sprays its name in its colour, one after
+  another; a tag stays about four seconds and then fades away, so the page stays
+  readable.
+* **Bigger = more requests.** The more tracker requests a company makes, the
+  bigger its tag, and busy companies come back to spray up to three times.
+* **Dripping paint = a cookie.** If one of the company's domains set a cookie,
+  paint runs down from its letters: a cookie stays after you leave.
+* **● REC = recording.** Companies that run a session-replay service (Hotjar,
+  Microsoft Clarity, FullStory, …) get a red REC mark: they can record mouse
+  movements, clicks and typing and replay the visit.
+* **Spray can and sidebar.** A button in the bottom-right corner shows the number
+  of companies and opens a sidebar:
+  * **How they track you:** cookies (which companies), fingerprinting (score and
+    the techniques the page used, e.g. "your graphics card"), recording (which
+    companies). Only methods this page really uses are listed.
+  * **Who is here:** every company as a tag, busiest first. The name's size and a
+    bar in its colour show its share of the requests, next to the request count,
+    cookie and recording marks, and what it is for in plain words (e.g.
+    *"advertising: build an ad profile of you across websites"*).
+* Tags avoid form fields, and fade while you type, so the page stays usable.
+  They are click-through.
 
-A till receipt in the bottom-left corner:
+### Data receipt — *what* you gave, and what accepting cookies changed
 
-* On every tracked site a small tab shows how many tracker companies are on the
-  site. Clicking it opens the receipt.
+A till receipt in the bottom-left corner. It appears only once you do
+something, and then stays at hand as a small tab (e.g. "🧾 3 items · 🍪 accepted"):
+
 * Every field you fill in prints a line: the field, the kind of data, its length
-  and the trackers that were on the page at that moment. The receipt is kept
-  across the pages of one site (e.g. all four sign-up steps of Nimbus Market).
-* Below, the companies are grouped by purpose in everyday words, e.g.
-  *"6 × advertising: build an ad profile of you across websites"*.
+  and how many tracker companies could read along at that moment, with the two
+  busiest named. The receipt is kept across the pages of one site (e.g. all four
+  sign-up steps of Nimbus Market).
 * **Consent before/after.** When you click "Accept" / "Alle zulassen" / … on a
   cookie banner, the receipt prints how many companies, cookie sites and tracker
   requests there were just before the click, how many there are now, and which
@@ -93,18 +102,19 @@ A till receipt in the bottom-left corner:
 ### How to turn them on
 
 Both are on by default. Click the Tracker Eye icon in the toolbar and use the
-switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
+switches **Graffiti** and **Data receipt** in the panel. Then open
 <http://localhost:8137> (`npm run study`) and sign up with made-up data.
 
 ### Honesty and privacy
 
-* Everything shown comes from what the extension really detects: the number of
-  prints follows the fingerprinting score and their darkness the tracking score
-  shown in the panel, captions name only
-  techniques the page probe observed, there is one crumb per third-party cookie
-  domain, and the receipt lists the detected organisations and categories.
-* "Trackers on page" means tracker scripts were loaded while the field was
-  filled in, not that they are known to have read it.
+* Everything shown comes from what the extension really detects: every tag is a
+  tracker organisation matched on this page, its size follows its real request
+  count, drips mean one of its domains really set a cookie, REC marks a known
+  session-replay domain, and fingerprinting lists only techniques the page probe
+  observed. The receipt counts the organisations detected on the page.
+* "Could read along" means tracker scripts were loaded while the field was
+  filled in, not that they are known to have read it. Likewise REC means the
+  service *can* record, not that it did.
 * The receipt holds field kinds, labels and character counts only — never what
   was typed. It lives in the background's memory for the current site and is
   never stored or sent anywhere.
@@ -114,8 +124,9 @@ switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
 * Consent clicks are recognised by the button text (English, German, French,
   Italian). Banners inside a cross-origin iframe are not seen, because the
   content script runs in the top frame only.
-* Nimbus Market's mock trackers set no cookies, so no crumbs appear there; they
-  do appear on real sites.
+* Nimbus Market's mock trackers set no cookies, so no paint drips there; it
+  does on real sites.
+* At most 30 tags are sprayed per page; the sidebar always lists every company.
 * The tips are general advice chosen by the kinds of data entered, not advice
   specific to the site.
 
@@ -123,9 +134,10 @@ switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
 
 | File | Change |
 |---|---|
-| `src/content/fingerprints/glass.ts` | **new** — the fingerprints, crumbs, captions, wiping, legend and details card |
-| `src/content/fingerprints/shapes.ts` | **new** — SVG drawings of a fingerprint and a cookie crumb |
-| `src/content/fingerprints/techniques.ts` | **new** — plain-language names of the fingerprinting techniques |
+| `src/content/graffiti/wall.ts` | **new** — sprays and fades the tags, the spray can and the company sidebar |
+| `src/content/graffiti/tag.ts` | **new** — SVG drawing of one tag (letters, overspray, drips) and the spray can |
+| `src/content/graffiti/taggers.ts` | **new** — every company on the page with requests, cookies and session replay (runs in the background) |
+| `src/content/graffiti/techniques.ts` | **new** — plain-language names of the fingerprinting techniques |
 | `src/content/receipt/receipt.ts` | **new** — feature controller: refreshes the receipt, reports consent clicks |
 | `src/content/receipt/printer.ts` | **new** — draws the receipt and its tab |
 | `src/content/receipt/ledger.ts` | **new** — keeps the receipt per tab and site in the background, computes the consent diff |
@@ -133,16 +145,16 @@ switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
 | `src/content/receipt/wording.ts` | **new** — everyday wording for data kinds, tracker purposes and tips |
 | `src/content/receipt/types.ts` | **new** — data model of the receipt |
 | `src/content/index.ts` | mounts both features and feeds them the intensity updates |
-| `src/background/index.ts` | wires the receipt ledger into navigation, disclosures and messages |
-| `src/shared/types.ts` | two new settings: `fingerprints`, `receipt` |
-| `src/shared/messages.ts` | three new messages: `consent-given`, `get-receipt`, `receipt` |
+| `src/background/index.ts` | sends the companies on the page (`taggersOf`) with each update; wires the receipt ledger into navigation, disclosures and messages |
+| `src/shared/types.ts` | two new settings: `graffiti`, `receipt`; the `Tagger` type |
+| `src/shared/messages.ts` | companies on the intensity update; three new messages: `consent-given`, `get-receipt`, `receipt` |
 | `src/popup/popup.html`, `src/popup/popup.ts` | the two new switches |
 
 ---
 
 ## Table of contents
 
-0. [Assignment 3 — Fingerprints on glass & Data receipt](#assignment-3-fingerprints-on-glass--data-receipt)
+0. [Assignment 3 — Graffiti & Data receipt](#assignment-3-graffiti--data-receipt)
 1. [Deliverable 1 — Which extension to fork (recommendation)](#1--recommendation-which-open-source-base-to-use)
 2. [Deliverable 2 — Architecture overview](#2--architecture-overview)
 3. [Deliverable 3 — Source code layout](#3--source-code-layout)

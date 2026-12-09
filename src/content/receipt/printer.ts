@@ -1,25 +1,24 @@
 // Drawing the receipt.
 // -----------------------------------------------------------------------------
-// A till receipt rises out of a slot in the bottom-left corner. Each field that
-// is filled in prints a new line; below the lines it totals up who was present
-// and what they are for, shows what changed when a cookie banner was accepted,
-// and ends with what the person can do.
+// A till receipt rises out of a slot in the bottom-left corner. It is about what
+// the person did, not about the page: each field that is filled in prints a new
+// line with how many tracker companies could read along, clicking "Accept" on a
+// cookie banner prints what that click changed, and it ends with what the person
+// can do. Who is on the page and how they track is the graffiti's job.
 //
-// On any tracked site the receipt is always at hand as a small tab, so the
-// totals can be looked up at any time. It opens by itself when it prints
-// something new (a field, an accepted cookie banner). Folded by hand, it stays
-// folded and only the tab nudges.
+// It appears with the first field or consent click and then stays at hand as a
+// small tab. It opens by itself when it prints something new; folded by hand,
+// it stays folded and only the tab nudges.
 //
 // The paper itself takes clicks (to fold it and to scroll); the rest of the
 // host is click-through.
 
-import type { CompanyOnPage, ConsentDiff, Receipt, ReceiptLine } from "./types";
-import { CATEGORY_ORDER, CATEGORY_PURPOSE, KIND_NAME, tipsFor } from "./wording";
+import type { ConsentDiff, Receipt, ReceiptLine } from "./types";
+import { KIND_NAME, tipsFor } from "./wording";
 
 const ROOT_ID = "tracker-eye-receipt";
 /** Organisations named per line before it says "+N". */
 const NAMES_PER_LINE = 2;
-const NAMES_PER_GROUP = 3;
 const NAMES_NEW = 6;
 
 const STYLE = `
@@ -79,7 +78,7 @@ const STYLE = `
   .sub { color: #6b6b6b; font-size: 11px; padding-left: 1ch; }
   .line { margin-bottom: 4px; }
   .line.fresh { animation: print 600ms steps(6, end); overflow: hidden; }
-  @keyframes print { from { max-height: 0; opacity: .2; } to { max-height: 60px; opacity: 1; } }
+  @keyframes print { from { max-height: 0; opacity: .2; } to { max-height: 90px; opacity: 1; } }
   .total { font-weight: 700; }
   .group { margin: 3px 0; }
   .alert { background: #1d1d1f; color: #fffef7; padding: 2px 5px; display: inline-block; }
@@ -143,8 +142,8 @@ export class ReceiptPrinter {
   private lastJson = "";
 
   render(receipt: Receipt | null): void {
-    const empty =
-      !receipt || (receipt.lines.length === 0 && !receipt.consent && receipt.companies.length === 0);
+    // Nothing to print until the person enters something or answers a banner.
+    const empty = !receipt || (receipt.lines.length === 0 && !receipt.consent);
     if (!receipt || empty) {
       this.destroy();
       return;
@@ -169,18 +168,17 @@ export class ReceiptPrinter {
       this.folded = false;
     }
 
-    const companies = receipt.companies.length;
     const items = receipt.lines.length;
     tab.textContent =
-      `🧾 ${companies} compan${companies === 1 ? "y" : "ies"}` +
-      (items > 0 ? ` · ${items} item${items === 1 ? "" : "s"}` : "") +
-      (receipt.consent ? " · 🍪 accepted" : "");
+      "🧾 " +
+      [items > 0 ? `${items} item${items === 1 ? "" : "s"}` : "", receipt.consent ? "🍪 accepted" : ""]
+        .filter(Boolean)
+        .join(" · ");
     this.applyFold();
 
     const scroll = paper.scrollTop;
     const content: HTMLElement[] = [...this.header(receipt)];
     if (receipt.lines.length > 0) content.push(el("hr"), this.items(receipt.lines));
-    if (receipt.companies.length > 0) content.push(el("hr"), this.companies(receipt));
     if (receipt.consent) content.push(el("hr"), this.consent(receipt.consent));
     const tips = tipsFor(receipt);
     if (tips.length > 0) content.push(el("hr"), this.tips(tips));
@@ -280,8 +278,9 @@ export class ReceiptPrinter {
         el("span", "muted", KIND_NAME[line.kind]),
         el("span", "num", `${line.chars}ch`),
       );
-      const who = line.organizations.length
-        ? `trackers on page: ${names(line.organizations, NAMES_PER_LINE)}`
+      const n = line.organizations.length;
+      const who = n
+        ? `→ ${n} tracker compan${n === 1 ? "y" : "ies"} could read along: ${names(line.organizations, NAMES_PER_LINE)}`
         : "no known trackers on page";
       item.append(row, el("div", "sub", who));
       box.appendChild(item);
@@ -289,25 +288,6 @@ export class ReceiptPrinter {
     const total = el("div", "row total");
     total.append(el("span", "grow", "ITEMS"), el("span", "num", String(lines.length)));
     box.appendChild(total);
-    return box;
-  }
-
-  private companies(receipt: Receipt): HTMLElement {
-    const box = el("div");
-    const total = el("div", "row total");
-    total.append(el("span", "grow", "COMPANIES ON THIS SITE"), el("span", "num", String(receipt.companies.length)));
-    box.appendChild(total);
-
-    for (const category of CATEGORY_ORDER) {
-      const members = receipt.companies.filter((c: CompanyOnPage) => c.category === category);
-      if (members.length === 0) continue;
-      const group = el("div", "group");
-      group.append(
-        el("div", undefined, `${members.length} × ${category}: ${CATEGORY_PURPOSE[category]}`),
-        el("div", "sub", names(members.map((m) => m.organization), NAMES_PER_GROUP)),
-      );
-      box.appendChild(group);
-    }
     return box;
   }
 

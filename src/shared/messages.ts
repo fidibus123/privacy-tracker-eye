@@ -7,6 +7,7 @@ import type {
   FingerprintEvidence,
   IntensityResult,
   TabSignals,
+  Tagger,
 } from "./types";
 import type { Receipt } from "../content/receipt/types";
 
@@ -20,6 +21,8 @@ export interface IntensityUpdateMessage {
   type: "intensity-update";
   result: IntensityResult;
   config: Config;
+  /** The organisations on the page, for the graffiti wall. */
+  taggers: Tagger[];
 }
 
 /** content script -> background: forwarded fingerprinting evidence delta. */

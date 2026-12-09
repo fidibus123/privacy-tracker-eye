@@ -9,7 +9,7 @@
 //   4. Watch the form fields the participant fills in, send the eye over to
 //      read along, and report the *kind* of each disclosure to the background.
 //   5. Send in the data miners, who carry what is typed out of the window.
-//   6. Leave fingerprints and cookie crumbs on the glass (how the page tracks).
+//   6. Let every tracker company spray its tag onto the page (who tracks it).
 //   7. Print the data receipt (what was entered, who was present, what changed
 //      when a cookie banner was accepted).
 
@@ -22,12 +22,12 @@ import {
 import { EyeOverlay } from "./eye/overlay";
 import { FieldWatcher } from "./field-watcher";
 import { MinerCrew } from "./miners/miners";
-import { FingerprintGlass } from "./fingerprints/glass";
+import { GraffitiWall } from "./graffiti/wall";
 import { DataReceipt } from "./receipt/receipt";
 
 const overlay = new EyeOverlay();
 const miners = new MinerCrew();
-const glass = new FingerprintGlass();
+const graffiti = new GraffitiWall();
 const receipt = new DataReceipt();
 // The eye's flight and the miners are separate study conditions on one watcher.
 let flightOn = true;
@@ -57,7 +57,7 @@ window.addEventListener("message", (event) => {
   if (event.source !== window) return;
   const data = event.data as ProbeWindowMessage | undefined;
   if (!data || data.tag !== PROBE_MESSAGE_TAG) return;
-  glass.noteEvidence(data.evidence);
+  graffiti.noteEvidence(data.evidence);
   void browser.runtime
     .sendMessage({ type: "fingerprint-report", evidence: data.evidence } satisfies Message)
     .catch(() => {});
@@ -115,15 +115,8 @@ browser.runtime.onMessage.addListener((message: Message) => {
   watcher.setEnabled((tracked && (flightOn || minersOn)) || (watched && config.receipt));
 
   // Both features read the measured signals, never the mock intensity.
-  if (config.fingerprints) {
-    glass.update(
-      message.result.components.fingerprinting,
-      message.result.counts.cookieDomains,
-      message.result.intensity,
-    );
-  } else {
-    glass.destroy();
-  }
+  if (config.graffiti) graffiti.update(message.taggers, message.result.components.fingerprinting);
+  else graffiti.destroy();
   receipt.setEnabled(config.receipt);
   receipt.poke();
 });
