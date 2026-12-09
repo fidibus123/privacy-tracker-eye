@@ -58,6 +58,8 @@ kinds of dirt:
   fingertip prints appear on the glass (one print per 1/12 of the score). The
   first print of each technique briefly explains in plain words what the page
   just did, e.g. *"Asked which graphics card your computer has"*.
+* **Darkness.** The higher the page's overall tracking score, the darker the
+  prints: barely visible on a calm page, nearly black on a heavily tracked one.
 * **Cookie crumbs.** Every third-party site that set a cookie on the page leaves
   a crumb along the bottom edge of the window.
 * **Wiping.** Moving the mouse over a print wipes it away — and the first time,
@@ -65,6 +67,9 @@ kinds of dirt:
   browser.
 * A short legend names the techniques seen and the number of cookie sites, then
   fades out until something changes.
+* **Fingerprint button.** A button in the bottom-right corner opens a card to
+  read everything at leisure: what fingerprinting is, every technique the page
+  used with its explanation, the cookie sites, and both scores.
 
 ### Data receipt — *what* you gave, *to whom*, and what accepting cookies changed
 
@@ -94,7 +99,8 @@ switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
 ### Honesty and privacy
 
 * Everything shown comes from what the extension really detects: the number of
-  prints follows the fingerprinting score shown in the panel, captions name only
+  prints follows the fingerprinting score and their darkness the tracking score
+  shown in the panel, captions name only
   techniques the page probe observed, there is one crumb per third-party cookie
   domain, and the receipt lists the detected organisations and categories.
 * "Trackers on page" means tracker scripts were loaded while the field was
@@ -117,7 +123,7 @@ switches **Fingerprints on glass** and **Data receipt** in the panel. Then open
 
 | File | Change |
 |---|---|
-| `src/content/fingerprints/glass.ts` | **new** — the fingerprints, crumbs, captions, wiping and legend |
+| `src/content/fingerprints/glass.ts` | **new** — the fingerprints, crumbs, captions, wiping, legend and details card |
 | `src/content/fingerprints/shapes.ts` | **new** — SVG drawings of a fingerprint and a cookie crumb |
 | `src/content/fingerprints/techniques.ts` | **new** — plain-language names of the fingerprinting techniques |
 | `src/content/receipt/receipt.ts` | **new** — feature controller: refreshes the receipt, reports consent clicks |

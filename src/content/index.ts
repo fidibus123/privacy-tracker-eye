@@ -116,7 +116,11 @@ browser.runtime.onMessage.addListener((message: Message) => {
 
   // Both features read the measured signals, never the mock intensity.
   if (config.fingerprints) {
-    glass.update(message.result.components.fingerprinting, message.result.counts.cookieDomains);
+    glass.update(
+      message.result.components.fingerprinting,
+      message.result.counts.cookieDomains,
+      message.result.intensity,
+    );
   } else {
     glass.destroy();
   }

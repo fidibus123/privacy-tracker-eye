@@ -7,20 +7,26 @@
 //
 //   * Fingerprints. The more the page probes the browser to fingerprint it
 //     (the extension's fingerprinting score), the more greasy fingertip prints
-//     appear on the glass. The first print of each technique briefly says, in
-//     plain words, what the page just did.
+//     appear on the glass. The more the page tracks overall (the tracking
+//     score), the darker they are. The first print of each technique briefly
+//     says, in plain words, what the page just did.
 //   * Cookie crumbs. Every other site that set a cookie on this page leaves a
 //     crumb along the bottom edge of the window.
+//
+// A fingerprint button in the bottom-right corner opens a card that explains
+// everything at leisure: what fingerprinting is, each technique the page used,
+// the cookie sites and the two scores.
 //
 // Prints can be wiped away by moving the mouse over them, which is also the
 // point: the screen gets clean, but the page has recognised the browser anyway.
 //
-// HONESTY: the number of prints follows the fingerprinting score the panel
-// shows, the captions name only techniques the page probe actually observed,
-// and there is exactly one crumb per third-party cookie domain (capped).
+// HONESTY: the number of prints follows the fingerprinting score and their
+// darkness the tracking score the panel shows, captions and the card name only
+// techniques the page probe actually observed, and there is exactly one crumb
+// per third-party cookie domain (capped).
 //
-// Like the eye, everything lives in a click-through Shadow DOM host, so the
-// page stays fully usable and cannot restyle the prints.
+// Like the eye, everything lives in a Shadow DOM host. Only the button and the
+// card take clicks; the prints are click-through, so the page stays usable.
 
 import type { FingerprintEvidence } from "../../shared/types";
 import { crumbSvg, fingerprintSvg } from "./shapes";
@@ -41,20 +47,26 @@ const LEGEND_MS = 8000;
 /** How close (px) the cursor must pass to wipe a print, and how much per move. */
 const WIPE_RADIUS = 48;
 const WIPE_STEP = 0.12;
+/** Print opacity at a tracking score of 0 and of 100 %. */
+const INK_LIGHT = 0.16;
+const INK_DARK = 0.85;
+
+const FONT = `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
 
 const STYLE = `
   :host { all: initial; }
   .glass { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  .print { position: absolute; color: rgb(128, 118, 104); transition: opacity 120ms linear; }
+  .print { position: absolute; transition: opacity 120ms linear; }
+  .ink { opacity: var(--ink, 0.32); color: var(--ink-color, rgb(128, 118, 104)); transition: opacity 600ms ease, color 600ms ease; }
   .press {
     opacity: 0;
     filter: blur(0.35px);
     animation: press 420ms ease-out forwards;
   }
   @keyframes press {
-    0%   { opacity: 0;    transform: var(--place) scale(1.35); }
-    60%  { opacity: 0.45; transform: var(--place) scale(0.96); }
-    100% { opacity: 0.32; transform: var(--place) scale(1); }
+    0%   { opacity: 0; transform: var(--place) scale(1.35); }
+    60%  { opacity: 1; transform: var(--place) scale(0.96); }
+    100% { opacity: 1; transform: var(--place) scale(1); }
   }
   .caption {
     position: absolute;
@@ -63,7 +75,7 @@ const STYLE = `
     border-radius: 8px;
     background: rgba(18, 21, 28, 0.86);
     color: #fff;
-    font: 500 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 500 12px/1.35 ${FONT};
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
     opacity: 0;
     transition: opacity 300ms ease;
@@ -85,32 +97,98 @@ const STYLE = `
     left: 50%;
     bottom: 34px;
     transform: translateX(-50%);
-    max-width: min(560px, 70vw);
+    max-width: min(560px, 60vw);
     padding: 6px 12px;
     border-radius: 999px;
     background: rgba(18, 21, 28, 0.78);
     color: #fff;
-    font: 500 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 500 12px/1.35 ${FONT};
     text-align: center;
     opacity: 0;
     transition: opacity 400ms ease;
   }
   .legend.show { opacity: 1; }
+  .badge {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(18, 21, 28, 0.88);
+    color: #f1e4cf;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .badge svg { width: 22px; height: 28px; }
+  .badge .count {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #ffcf8a;
+    color: #1d1d1f;
+    font: 700 11px/18px ${FONT};
+  }
+  .card {
+    position: absolute;
+    right: 18px;
+    bottom: 76px;
+    width: 300px;
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(18, 21, 28, 0.94);
+    color: #fff;
+    font: 400 13px/1.45 ${FONT};
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+  }
+  .card h2 { margin: 0 24px 6px 0; font-size: 15px; font-weight: 700; }
+  .card p { margin: 0 0 10px; color: #c9d1dc; }
+  .card ul { margin: 0 0 10px; padding: 0; list-style: none; }
+  .card li { margin-bottom: 8px; }
+  .card li b { display: block; color: #ffcf8a; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; }
+  .card .row { margin-bottom: 6px; }
+  .card .close {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    border: 0;
+    background: none;
+    color: #c9d1dc;
+    font: 400 18px/1 ${FONT};
+    cursor: pointer;
+  }
 `;
 
 interface Print {
   el: HTMLElement;
-  /** Position of the print's centre, in viewport percent. */
+  /** Position of the print's top-left corner, in viewport percent. */
   x: number;
   y: number;
   /** 1 = as pressed, 0 = wiped away. */
   left: number;
 }
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const pct = (x: number) => `${Math.round(clamp01(x) * 100)} %`;
+
 export class FingerprintGlass {
   private root: HTMLElement | null = null;
   private glass: HTMLElement | null = null;
   private legend: HTMLElement | null = null;
+  private badgeCount: HTMLElement | null = null;
+  private card: HTMLElement | null = null;
 
   private prints: Print[] = [];
   /** Prints wiped away; they count as taken and are not pressed again. */
@@ -119,6 +197,8 @@ export class FingerprintGlass {
   private targetPrints = 0;
   private targetCrumbs = 0;
   private cookieSites = 0;
+  private fingerprinting = 0;
+  private intensity = 0;
   private printTimer = 0;
   private crumbTimer = 0;
   private legendTimer = 0;
@@ -135,23 +215,27 @@ export class FingerprintGlass {
     for (const technique of TECHNIQUES) {
       if ((evidence[technique] ?? 0) > 0 && !this.seen.includes(technique)) this.seen.push(technique);
     }
-    if (this.root) this.renderLegend();
+    if (this.root) this.refreshText();
   }
 
   /**
    * @param fingerprinting the page's fingerprinting score in [0, 1]
    * @param cookieSites    third-party domains that set a cookie on this page
+   * @param intensity      the page's measured tracking score in [0, 1]
    */
-  update(fingerprinting: number, cookieSites: number): void {
-    this.targetPrints = Math.round(Math.max(0, Math.min(1, fingerprinting)) * MAX_PRINTS);
+  update(fingerprinting: number, cookieSites: number, intensity: number): void {
+    this.fingerprinting = clamp01(fingerprinting);
+    this.intensity = clamp01(intensity);
+    this.targetPrints = Math.round(this.fingerprinting * MAX_PRINTS);
     this.cookieSites = cookieSites;
     this.targetCrumbs = Math.min(MAX_CRUMBS, cookieSites);
     if (this.targetPrints === 0 && this.targetCrumbs === 0 && !this.root) return;
 
     this.ensureMounted();
+    this.applyInk();
     this.trim();
     this.schedule();
-    this.renderLegend();
+    this.refreshText();
   }
 
   /** Remove everything (feature switched off). */
@@ -167,6 +251,8 @@ export class FingerprintGlass {
     this.root = null;
     this.glass = null;
     this.legend = null;
+    this.badgeCount = null;
+    this.card = null;
     this.legendText = "";
     this.prints = [];
     this.wiped = 0;
@@ -190,9 +276,21 @@ export class FingerprintGlass {
     style.textContent = STYLE;
     const glass = document.createElement("div");
     glass.className = "glass";
+
     const legend = document.createElement("div");
     legend.className = "legend";
-    glass.appendChild(legend);
+
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "badge";
+    badge.title = "How does this page track you?";
+    badge.setAttribute("aria-label", badge.title);
+    const count = document.createElement("span");
+    count.className = "count";
+    badge.append(fingerprintSvg(), count);
+    badge.addEventListener("click", () => this.toggleCard());
+
+    glass.append(legend, badge);
     shadow.append(style, glass);
     (document.documentElement || document.body).appendChild(root);
     window.addEventListener("mousemove", this.onMouseMove, { passive: true });
@@ -200,6 +298,16 @@ export class FingerprintGlass {
     this.root = root;
     this.glass = glass;
     this.legend = legend;
+    this.badgeCount = count;
+  }
+
+  /** The more the page tracks overall, the darker and more opaque the prints. */
+  private applyInk(): void {
+    if (!this.glass) return;
+    const t = this.intensity;
+    const tone = (light: number, dark: number) => Math.round(lerp(light, dark, t));
+    this.glass.style.setProperty("--ink", lerp(INK_LIGHT, INK_DARK, t).toFixed(2));
+    this.glass.style.setProperty("--ink-color", `rgb(${tone(160, 40)}, ${tone(150, 33)}, ${tone(135, 28)})`);
   }
 
   // --- prints and crumbs ---------------------------------------------------------
@@ -231,9 +339,11 @@ export class FingerprintGlass {
 
   private addPrint(): void {
     if (!this.glass) return;
-    // The outer box carries position and wipe state, the inner one the press.
+    // Outer box: position and wipe state. Middle: darkness. Inner: the press.
     const el = document.createElement("div");
     el.className = "print";
+    const ink = document.createElement("div");
+    ink.className = "ink";
     const press = document.createElement("div");
     press.className = "press";
     // Spread over the window, but leave the very edges free.
@@ -245,7 +355,8 @@ export class FingerprintGlass {
     el.style.top = `${y}vh`;
     press.style.setProperty("--place", `rotate(${angle}deg) scale(${scale})`);
     press.appendChild(fingerprintSvg());
-    el.appendChild(press);
+    ink.appendChild(press);
+    el.appendChild(ink);
     this.glass.appendChild(el);
     this.prints.push({ el, x, y, left: 1 });
 
@@ -298,8 +409,8 @@ export class FingerprintGlass {
     const vh = window.innerHeight;
     const px = (xVw / 100) * vw;
     const py = (yVh / 100) * vh;
-    const left = px + 80 + 240 > vw ? Math.max(8, px - 245) : px + 80;
-    box.style.left = `${left}px`;
+    const beside = px + 80 + 240 > vw ? px - 245 : px + 80;
+    box.style.left = `${Math.max(8, Math.min(vw - 248, beside))}px`;
     box.style.top = `${Math.min(vh - 70, Math.max(8, py + 20))}px`;
     this.glass.appendChild(box);
 
@@ -323,7 +434,15 @@ export class FingerprintGlass {
     this.crumbs.push(el);
   }
 
-  // --- legend --------------------------------------------------------------------
+  // --- legend, button and card ---------------------------------------------------
+  private refreshText(): void {
+    this.renderLegend();
+    if (this.badgeCount) {
+      this.badgeCount.textContent = String(this.seen.length + (this.cookieSites > 0 ? 1 : 0));
+    }
+    if (this.card) this.renderCard(this.card);
+  }
+
   /** One line that says what the dirt means, shown for a while after it changes. */
   private renderLegend(): void {
     const legend = this.legend;
@@ -343,5 +462,73 @@ export class FingerprintGlass {
     legend.classList.toggle("show", text.length > 0);
     window.clearTimeout(this.legendTimer);
     this.legendTimer = window.setTimeout(() => legend.classList.remove("show"), LEGEND_MS);
+  }
+
+  private toggleCard(): void {
+    if (this.card) {
+      this.card.remove();
+      this.card = null;
+      return;
+    }
+    if (!this.glass) return;
+    const card = document.createElement("div");
+    card.className = "card";
+    this.renderCard(card);
+    this.glass.appendChild(card);
+    this.card = card;
+  }
+
+  /** Everything about how this page tracks, to read at leisure. */
+  private renderCard(card: HTMLElement): void {
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    const close = el("button", "×");
+    close.type = "button";
+    close.className = "close";
+    close.title = "Close";
+    close.addEventListener("click", () => this.toggleCard());
+
+    const parts: HTMLElement[] = [close, el("h2", "How this page tracks you")];
+    parts.push(
+      el(
+        "p",
+        "Fingerprinting: the page measures details of your browser. Together they are almost as unique as a " +
+          "fingerprint, so the page can recognise you again — even without cookies, and even after you delete them.",
+      ),
+    );
+
+    if (this.seen.length > 0) {
+      const list = el("ul");
+      for (const technique of this.seen) {
+        const item = el("li");
+        item.append(el("b", SHORT_NAME[technique]), document.createTextNode(EXPLANATION[technique]));
+        list.appendChild(item);
+      }
+      parts.push(list);
+    } else {
+      parts.push(el("p", "No fingerprinting seen on this page so far."));
+    }
+
+    if (this.cookieSites > 0) {
+      parts.push(
+        el(
+          "div",
+          `🍪 ${this.cookieSites} other site${this.cookieSites === 1 ? "" : "s"} set cookies here — ` +
+            "the classic way to recognise you. One crumb each.",
+        ),
+      );
+    }
+    const scores = el(
+      "p",
+      `Darker prints mean more tracking. This page: tracking score ${pct(this.intensity)}, ` +
+        `fingerprinting ${pct(this.fingerprinting)}.`,
+    );
+    scores.style.marginTop = "10px";
+    parts.push(scores);
+    card.replaceChildren(...parts);
   }
 }
